@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,7 +19,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build
         run: ./gradlew --no-daemon assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk Sweep.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Sweep-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: Sweep.apk
+      - name: Publish to the "sweep-latest" release (direct download link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete sweep-latest --yes --cleanup-tag || true
+          gh release create sweep-latest Sweep.apk \
+            --target "${{ github.sha }}" \
+            --title "Sweep (latest build)" \
+            --notes "Tap Sweep.apk below to download, then open it on your phone to install." \
+            --prerelease
