@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estrazione tombola della fisica</title>
+<style>
+/* Layout idea: una colonna sola per il telefono. Pallina e indizio in alto, bottoni grandi sotto, strumenti del conduttore in fondo. */
+:root{
+  --paper:#f5f2e9; --grid:#d5ddeb; --ink:#17254a; --muted:#56628a;
+  --accent:#d8432b; --on-accent:#fffaf2; --mark:#f7d94c; --ok:#1f7a55; --bad:#b3261e;
+  --card:#fffdf6; --soft:#ece8da;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#111a30; --grid:#1d2a48; --ink:#e9edf8; --muted:#9aa6c9;
+    --accent:#ff6c52; --on-accent:#1a0d09; --mark:#d9b92c; --ok:#4cc38f; --bad:#ff8a80;
+    --card:#17213b; --soft:#1e2a47; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#111a30; --grid:#1d2a48; --ink:#e9edf8; --muted:#9aa6c9;
+  --accent:#ff6c52; --on-accent:#1a0d09; --mark:#d9b92c; --ok:#4cc38f; --bad:#ff8a80;
+  --card:#17213b; --soft:#1e2a47; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:22px 22px; color:var(--ink); font:16px/1.5 var(--mono); min-height:100%;
+}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 56px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+h1{font:800 clamp(26px,7.5vw,36px)/1 var(--display);letter-spacing:-0.02em;margin:0}
+h1 span{background:linear-gradient(transparent 58%,var(--mark) 58% 92%,transparent 92%);padding:0 3px;margin:0 -3px}
+.count{font:600 14px var(--mono);border:2px solid var(--ink);border-radius:999px;padding:4px 12px;background:var(--card);font-variant-numeric:tabular-nums;white-space:nowrap}
+.stage{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:16px;box-shadow:5px 5px 0 var(--ink)}
+.top-row{display:flex;gap:14px;align-items:center}
+.ball{flex:none;width:92px;height:92px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:800 46px/1 var(--display);border:3px solid var(--ink);font-variant-numeric:tabular-nums;position:relative}
+.ball::after{content:"";position:absolute;top:11px;left:17px;width:22px;height:12px;border-radius:50%;background:rgba(255,255,255,.35);transform:rotate(-25deg)}
+.ball.pop{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(.5) rotate(-14deg)}60%{transform:scale(1.14) rotate(4deg)}100%{transform:none}}
+.label{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 4px}
+.tema{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:var(--mark);color:#17254a;font:700 11px var(--mono);letter-spacing:.02em;text-transform:none}
+.tema:empty{display:none}
+.clue{font:500 21px/1.3 var(--display);margin:14px 0 0;min-height:84px;text-wrap:pretty}
+.answer{border-top:2px dashed var(--ink);margin-top:14px;padding-top:12px;min-height:60px}
+.answer .term{font:800 28px/1.15 var(--display);background:linear-gradient(transparent 55%,var(--mark) 55%);padding:0 3px;vertical-align:middle}
+.big-emoji{font-size:44px;line-height:1;vertical-align:middle}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
+.btn{border:2px solid var(--ink);background:var(--card);border-radius:12px;padding:0 14px;min-height:52px;font:700 16px var(--display);cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--paper);grid-column:1/-1;min-height:64px;font-size:20px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.small{min-height:42px;font-size:14px}
+.btn.danger.armed{background:var(--bad);color:var(--paper);border-color:var(--bad)}
+.row{display:flex;gap:10px;margin-top:10px}
+.row .btn{flex:1}
+.sub{font:700 13px var(--display);letter-spacing:.06em;text-transform:uppercase;margin:26px 0 8px}
+.prizes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.prizes button{border:2px solid var(--ink);background:var(--card);border-radius:10px;min-height:46px;padding:2px;font:700 12px var(--display);cursor:pointer;line-height:1.15}
+.prizes button[aria-pressed="true"]{background:var(--ok);color:#fff;border-color:var(--ok);text-decoration:line-through}
+.note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.chk{display:flex;gap:8px}
+.chk input{flex:1;min-width:0;border:2px solid var(--ink);border-radius:10px;background:var(--card);padding:0 12px;min-height:46px;font:600 18px var(--mono)}
+.chk .btn{flex:none}
+.chk-out{margin-top:10px}
+.chk-sum{font:700 16px var(--display);background:var(--ink);color:var(--paper);border-radius:10px;padding:8px 12px;margin-bottom:8px}
+.chk-sum.none{background:var(--soft);color:var(--muted);font:400 13px var(--mono)}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:var(--card)}
+.mini div{border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);padding:5px 2px;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;font:600 10.5px/1.15 var(--display);overflow-wrap:anywhere;hyphens:auto;position:relative}
+.mini div:nth-child(5n){border-right:0}
+.mini div:nth-last-child(-n+5){border-bottom:0}
+.mini .e{font-size:20px;line-height:1}
+.mini .ok{background:var(--mark);color:#17254a}
+.mini .ok::after{content:"✓";position:absolute;top:1px;right:3px;font:800 13px var(--mono);color:#0f5a3c}
+.mini .wait{background:repeating-linear-gradient(135deg,transparent 0 5px,rgba(216,67,43,.2) 5px 8px)}
+.mini .no{color:var(--muted)}
+.recent{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;min-height:40px}
+.chip{flex:none;border:2px solid var(--ink);border-radius:999px;padding:3px 12px;background:var(--card);font-size:13px;white-space:nowrap}
+.chip b{font-variant-numeric:tabular-nums;margin-right:6px}
+.empty{color:var(--muted);font-size:13px;margin:0}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.board button{aspect-ratio:1;border:1.5px solid var(--ink);background:var(--card);border-radius:6px;font:500 clamp(10px,2.9vw,15px) var(--mono);padding:0;cursor:pointer;font-variant-numeric:tabular-nums;color:var(--muted)}
+.board button.drawn{background:var(--mark);color:#17254a;font-weight:600}
+.board button.current{background:var(--accent);color:var(--on-accent);font-weight:700;border-width:2.5px}
+.board button:not(.drawn):not(.current){cursor:default}
+.detail{margin:10px 0 0;padding:10px 12px;background:var(--soft);border-left:5px solid var(--accent);border-radius:0 8px 8px 0;font-size:13px;min-height:44px}
+.detail b{font-family:var(--display);font-size:15px}
+.confetti{position:fixed;top:-40px;pointer-events:none;z-index:50;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(420deg)}}
+</style>
+<div class="wrap">
+  <header class="top">
+    <h1>Tombola <span>fisica</span></h1>
+    <div class="count" id="count" aria-live="polite">0 / 90</div>
+  </header>
+
+  <div class="stage">
+    <div class="top-row">
+      <div class="ball" id="ball" aria-label="Numero estratto">?</div>
+      <div>
+        <p class="label">Indizio <span class="tema" id="tema"></span></p>
+        <p class="hint" style="margin:0" id="state">Pronti? Premi il tasto rosso qui sotto.</p>
+      </div>
+    </div>
+    <p class="clue" id="clue" aria-live="polite">Premi «Estrai numero» per cominciare.</p>
+    <div class="answer" id="answer"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn primary" id="btn-draw">Estrai numero</button>
+    <button class="btn" id="btn-hint" disabled>Aiutino</button>
+    <button class="btn" id="btn-reveal" disabled>Rivela risposta</button>
+  </div>
+  <div class="row">
+    <button class="btn small" id="btn-voice" aria-pressed="false">Voce: no</button>
+    <button class="btn small danger" id="btn-reset">Nuova partita</button>
+  </div>
+
+  <h2 class="sub">Premi</h2>
+  <div class="prizes" id="prizes"></div>
+  <p class="note">Tocca un premio quando lo assegni: così non lo dai due volte.</p>
+
+  <h2 class="sub">Controlla una cartella</h2>
+  <div class="chk">
+    <input id="chk-n" type="number" inputmode="numeric" min="1" max="28" placeholder="N. cartella (1-28)" aria-label="Numero della cartella da controllare">
+    <button class="btn small" id="btn-chk">Controlla</button>
+  </div>
+  <div class="chk-out" id="chk-out"></div>
+
+  <h2 class="sub">Ultimi estratti</h2>
+  <div class="recent" id="recent"></div>
+
+  <h2 class="sub">Tabellone</h2>
+  <div class="board" id="board"></div>
+  <p class="detail" id="detail">Tocca un numero già estratto per rivedere parola e indizio.</p>
+</div>
+
+<script>
+// 90 voci [termine, indizio, emoji, tema]: l'indice + 1 è il numero della pallina.
+const TERMS=[["Metro", "Lo usi per sapere quanto sei alto. È l'unità della lunghezza.", "📏", "Misure"],
+["Secondo", "Tic, tac: è l'unità del tempo.", "⌛", "Misure"],
+["Chilogrammo", "Un pacco di pasta ne pesa mezzo. È l'unità della massa.", "🍝", "Misure"],
+["Litro", "Una bottiglia grande d'acqua ne contiene uno o due.", "🥤", "Misure"],
+["Bilancia", "Ci sali sopra e scopri quanto pesi (non sempre una bella notizia).", "⚖️", "Misure"],
+["Cronometro", "Lo usano ai 100 metri per sapere chi ha vinto.", "⏱️", "Misure"],
+["Righello", "Sta nell'astuccio: serve a tracciare e misurare linee dritte.", "📐", "Misure"],
+["Termometro", "Se hai la febbre te lo mettono sotto il braccio.", "🌡️", "Misure"],
+["Forza", "Una spinta o una tirata: ne serve tanta per spostare un armadio.", "💪", "Forze"],
+["Peso", "Con quanta forza la Terra ti tira verso il basso.", "🏋️", "Forze"],
+["Gravità", "Ti tiene attaccato al pavimento e fa cadere il telefono dal tavolo.", "🌍", "Forze"],
+["Attrito", "Per merito suo le scarpe non scivolano, ma sul ghiaccio sì.", "🛷", "Forze"],
+["Molla", "La allunghi e poi torna com'era: sta nei materassi e nelle penne a scatto.", "🌀", "Forze"],
+["Leva", "L'altalena, le forbici e il piede di porco funzionano grazie a lei.", "🔧", "Forze"],
+["Equilibrio", "Stare su una gamba sola senza cadere.", "🤸", "Forze"],
+["Baricentro", "Il punto in cui appoggi un oggetto su un dito e non cade.", "🎯", "Forze"],
+["Carrucola", "Ruota con una fune: serve a tirare su il secchio dal pozzo.", "🪢", "Forze"],
+["Piano inclinato", "Lo scivolo del parco giochi o la rampa dello skate.", "🛹", "Forze"],
+["Vettore", "Una freccia che dice quanto, in che direzione e verso dove.", "➡️", "Forze"],
+["Pressione", "Perché una puntina entra nel muro e il tuo dito no, spingendo uguale?", "📌", "Forze"],
+["Galleggiamento", "Perché una nave enorme non affonda.", "🛟", "Forze"],
+["Archimede", "Greco antico: gridò «Eureka!» uscendo dalla vasca da bagno (si dice).", "🛁", "Forze"],
+["Isaac Newton", "Scienziato inglese: la leggenda dice che una mela gli cadde in testa.", "🍎", "Forze"],
+["Galileo Galilei", "Scienziato italiano: con il telescopio vide le lune di Giove.", "🔭", "Forze"],
+["Velocità", "Quanto corri: si misura in km/h.", "🏎️", "Moto"],
+["Accelerazione", "Semaforo verde, premi forte il pedale e la velocità aumenta.", "🚀", "Moto"],
+["Freno", "Lo stringi sulla bici per fermarti.", "🛑", "Moto"],
+["Inerzia", "L'autobus frena di colpo e tu vai in avanti.", "🚌", "Moto"],
+["Caduta libera", "Il paracadutista subito dopo il lancio, prima di aprire il paracadute.", "🪂", "Moto"],
+["Traiettoria", "La curva che fa il pallone verso il canestro.", "🏀", "Moto"],
+["Pendolo", "L'orologio a cucù ne ha uno che va avanti e indietro.", "🕰️", "Moto"],
+["Moto circolare", "Come una cabina della ruota panoramica.", "🎡", "Moto"],
+["Rimbalzo", "Il pallone sbatte a terra e torna su.", "⚽", "Moto"],
+["Azione e reazione", "Se spingi un muro, anche il muro spinge te.", "🤝", "Moto"],
+["Urto", "Due palle da biliardo che si scontrano.", "💥", "Moto"],
+["Orbita", "Il giro che la Luna fa intorno alla Terra.", "🛰️", "Moto"],
+["Energia", "Ti serve per correre, studiare e caricare il telefono.", "🏃", "Energia"],
+["Energia cinetica", "Quella della palla da bowling mentre corre verso i birilli.", "🎳", "Energia"],
+["Energia potenziale", "Quella che hai in cima alla montagna russa, prima di scendere.", "🎢", "Energia"],
+["Lavoro", "In fisica lo fai quando spingi qualcosa e lo sposti.", "🧱", "Energia"],
+["Potenza", "Un motore forte fa lo stesso lavoro in meno tempo.", "🏍️", "Energia"],
+["Watt", "Unità scritta sulle lampadine.", "⚙️", "Energia"],
+["Batteria", "Nel telefono: se è scarica, panico.", "🔋", "Energia"],
+["Energia solare", "Quella dei pannelli sul tetto.", "☀️", "Energia"],
+["Energia eolica", "Quella delle pale che girano con il vento.", "🌬️", "Energia"],
+["Energia idroelettrica", "Quella delle dighe: l'acqua che cade fa girare una turbina.", "💧", "Energia"],
+["Petrolio", "Combustibile fossile: da lui arriva la benzina.", "🛢️", "Energia"],
+["Conservazione dell'energia", "Niente si perde: l'energia si trasforma soltanto.", "🔄", "Energia"],
+["Temperatura", "Dice quanto è caldo o freddo qualcosa.", "🥵", "Caldo e freddo"],
+["Calore", "Passa dal caffè bollente alla tazza e poi alla tua mano.", "🔥", "Caldo e freddo"],
+["Grado Celsius", "Scala in cui l'acqua gela a 0 e bolle a 100.", "🥶", "Caldo e freddo"],
+["Zero assoluto", "Il freddo più freddo possibile: circa −273 °C.", "❄️", "Caldo e freddo"],
+["Fusione", "Il gelato al sole diventa liquido.", "🍦", "Caldo e freddo"],
+["Evaporazione", "Così asciugano i panni stesi.", "👕", "Caldo e freddo"],
+["Condensazione", "Lo specchio del bagno si appanna dopo la doccia.", "🚿", "Caldo e freddo"],
+["Congelamento", "L'acqua nel freezer diventa ghiaccio.", "🧊", "Caldo e freddo"],
+["Ebollizione", "La pasta: l'acqua fa le bolle a 100 gradi.", "♨️", "Caldo e freddo"],
+["Dilatazione termica", "D'estate i binari si allungano: per questo hanno piccoli spazi tra un pezzo e l'altro.", "🛤️", "Caldo e freddo"],
+["Conduzione", "Il cucchiaino lasciato nella pentola diventa caldo.", "🥄", "Caldo e freddo"],
+["Convezione", "L'aria calda sale: così vola la mongolfiera.", "🎈", "Caldo e freddo"],
+["Irraggiamento", "Il calore del Sole che senti sulla pelle in spiaggia.", "🏖️", "Caldo e freddo"],
+["Isolante termico", "Il piumino ti scalda perché non lascia uscire il calore.", "🧥", "Caldo e freddo"],
+["Equilibrio termico", "Il caffè lasciato sul tavolo diventa tiepido come la stanza.", "☕", "Caldo e freddo"],
+["Elettricità", "Esce dalle prese di casa e fa funzionare il frigorifero.", "🔌", "Elettricità"],
+["Corrente elettrica", "Cariche che corrono dentro un filo.", "⚡", "Elettricità"],
+["Pila", "La metti nel telecomando: se è scarica non cambi più canale.", "📺", "Elettricità"],
+["Circuito elettrico", "Percorso chiuso con pila, fili e lampadina: se lo interrompi, si spegne tutto.", "🔦", "Elettricità"],
+["Lampadina", "Si accende quando la corrente passa dentro di lei.", "💡", "Elettricità"],
+["Fulmine", "Scarica elettrica enorme che arriva col temporale.", "🌩️", "Elettricità"],
+["Magnete", "Attacca le foto al frigorifero.", "🧲", "Elettricità"],
+["Conduttore", "Il rame dei fili: lascia passare la corrente.", "🪙", "Elettricità"],
+["Isolante elettrico", "La plastica intorno ai fili: ti salva dalla scossa.", "🧤", "Elettricità"],
+["Elettricità statica", "Strofini un palloncino sui capelli e si alzano.", "✨", "Elettricità"],
+["Carica elettrica", "Positiva o negativa: due uguali si respingono.", "➕", "Elettricità"],
+["Luce", "Viaggia a circa 300 000 km/s: niente è più veloce.", "🔆", "Luce e suono"],
+["Ombra", "Sta dietro a un oggetto, dove la luce non arriva.", "🌑", "Luce e suono"],
+["Specchio", "Ti rimanda la tua immagine.", "🪞", "Luce e suono"],
+["Arcobaleno", "Dopo la pioggia: la luce si divide nei suoi colori.", "🌈", "Luce e suono"],
+["Occhiali", "Piegano la luce per farti vedere nitido.", "👓", "Luce e suono"],
+["Lente d'ingrandimento", "Ci guardi un insetto e lo vedi gigante.", "🔍", "Luce e suono"],
+["Eco", "Gridi in montagna e la tua voce torna indietro.", "🏔️", "Luce e suono"],
+["Suono", "Si propaga nell'aria ma non nel vuoto: nello spazio nessuno ti sente urlare.", "🔊", "Luce e suono"],
+["Onda", "Trasporta energia senza spostare l'acqua: come al mare.", "🌊", "Luce e suono"],
+["Vibrazione", "La corda della chitarra che trema.", "🎸", "Luce e suono"],
+["Tuono", "Il rumore che arriva dopo il lampo, perché il suono è più lento della luce.", "⛈️", "Luce e suono"],
+["Eclissi", "La Luna si mette davanti al Sole.", "🌘", "Luce e suono"],
+["Laser", "Il puntatore rosso del prof.", "🔴", "Luce e suono"],
+["Frequenza", "Quante vibrazioni al secondo: più è alta, più il suono è acuto.", "🎼", "Luce e suono"],
+["Microonde", "Il forno che scalda la pizza in un minuto con delle onde.", "🍿", "Luce e suono"],
+["Radio", "Onde invisibili che portano la musica senza fili.", "📻", "Luce e suono"]];
+// Le 28 cartelle stampate: numeri delle voci, 5 per riga, 3 righe. Sono quelle del PDF.
+const CARDS=[[89, 69, 29, 63, 35, 72, 28, 32, 22, 47, 19, 56, 64, 1, 71], [62, 74, 46, 87, 41, 83, 16, 3, 90, 43, 38, 53, 85, 20, 79], [59, 76, 5, 49, 12, 6, 75, 57, 27, 18, 7, 34, 17, 31, 50], [4, 13, 8, 40, 67, 68, 48, 80, 58, 51, 88, 25, 66, 26, 15], [61, 78, 54, 73, 21, 30, 65, 55, 70, 33, 9, 39, 44, 10, 37], [36, 23, 77, 45, 82, 86, 24, 81, 52, 42, 84, 2, 11, 60, 14], [85, 6, 76, 21, 54, 45, 53, 5, 33, 69, 25, 52, 86, 88, 55], [44, 15, 1, 3, 77, 81, 8, 79, 75, 7, 59, 38, 22, 41, 32], [36, 61, 51, 56, 14, 71, 26, 10, 11, 19, 57, 68, 67, 2, 58], [42, 90, 73, 87, 16, 23, 18, 63, 39, 46, 80, 74, 89, 29, 17], [43, 9, 70, 64, 40, 12, 13, 30, 47, 28, 20, 72, 34, 78, 4], [31, 35, 84, 24, 83, 49, 27, 60, 62, 50, 65, 37, 66, 48, 82], [85, 72, 71, 90, 67, 47, 48, 52, 45, 42, 40, 76, 20, 44, 74], [28, 27, 75, 84, 1, 15, 29, 55, 8, 3, 17, 38, 21, 80, 36], [66, 63, 6, 56, 53, 39, 79, 51, 62, 4, 35, 82, 88, 59, 81], [58, 32, 87, 34, 60, 10, 69, 31, 12, 83, 61, 78, 5, 16, 46], [64, 30, 14, 13, 37, 23, 86, 77, 65, 57, 2, 24, 7, 18, 49], [89, 43, 22, 11, 19, 25, 41, 73, 68, 50, 26, 9, 33, 54, 70], [44, 73, 31, 37, 9, 36, 81, 74, 60, 12, 88, 75, 59, 10, 63], [86, 65, 25, 1, 82, 16, 7, 87, 34, 41, 28, 40, 15, 56, 49], [2, 6, 79, 48, 57, 83, 85, 32, 54, 45, 51, 39, 14, 71, 27], [11, 67, 77, 80, 58, 52, 30, 17, 23, 90, 4, 70, 29, 46, 43], [50, 76, 55, 69, 42, 26, 47, 62, 24, 64, 33, 20, 68, 13, 66], [72, 22, 5, 8, 3, 19, 21, 18, 38, 61, 84, 53, 89, 35, 78], [58, 81, 22, 5, 47, 87, 15, 37, 7, 21, 10, 60, 4, 41, 14], [77, 20, 88, 90, 71, 57, 53, 54, 26, 66, 49, 38, 42, 44, 27], [19, 43, 35, 34, 30, 61, 8, 28, 40, 36, 83, 55, 80, 59, 62], [31, 9, 63, 29, 50, 52, 45, 70, 11, 68, 82, 79, 85, 89, 25]];
+
+const PRIZES=[[2,"Ambo"],[3,"Terna"],[4,"Quaterna"],[5,"Cinquina"],[15,"Tombola"]];
+const CHEERS=["Bravi! Chi l'aveva trovata?","Alzi la mano chi l'ha indovinata!","Facile, vero?","Un applauso per chi ci è arrivato!","Questa era per i campioni!"];
+const $=id=>document.getElementById(id);
+let S={order:[],revealed:false,hint:false,cheer:0,speak:false,prizes:[false,false,false,false,false],detail:0,chk:0};
+let armTimer=null,lock=null;
+
+function confirmed(){return new Set(S.revealed?S.order:S.order.slice(0,-1))}
+function current(){return (!S.revealed&&S.order.length)?S.order[S.order.length-1]:0}
+function mk(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+const LS="tombola-fisica-v1";
+function loadLS(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function say(t){
+  if(!S.speak)return;
+  if(window.AndroidTTS){try{AndroidTTS.speak(t)}catch(e){}return}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="it-IT";speechSynthesis.speak(u)}catch(e){}
+}
+async function keepAwake(){
+  try{if(navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request("screen");lock.addEventListener("release",()=>{lock=null})}}catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.order.length)keepAwake()});
+
+function renderDraw(){
+  const cur=S.order[S.order.length-1];
+  $("count").textContent=S.order.length+" / 90";
+  $("ball").textContent=cur||"?";
+  const clue=$("clue"),ans=$("answer"),tema=$("tema"),st=$("state");
+  ans.textContent="";
+  if(!cur){
+    tema.textContent="";st.textContent="Pronti? Premi il tasto grande qui sotto.";
+    clue.textContent="Premi «Estrai numero» per cominciare.";
+    ans.append(mk("p","hint","La risposta compare qui quando la riveli."));
+  }else{
+    const T=TERMS[cur-1];
+    tema.textContent=T[3];clue.textContent=T[1];
+    st.textContent=S.revealed?"Risposta rivelata.":"Leggi l'indizio alla classe.";
+    if(S.revealed){
+      ans.append(mk("span","big-emoji",T[2]+" "),mk("span","term",T[0]),mk("p","hint",CHEERS[S.cheer%CHEERS.length]));
+    }else if(S.hint){
+      ans.append(mk("span","big-emoji",T[2]),mk("p","hint","Aiutino: la parola inizia con «"+T[0][0]+"»"));
+    }else ans.append(mk("p","hint","Aspetta che la classe provi a indovinare. Se sono bloccati, premi «Aiutino»."));
+  }
+  const done=S.order.length>=90&&S.revealed;
+  $("btn-draw").disabled=done;
+  $("btn-draw").textContent=S.order.length>=90?"Estrazione finita":"Estrai numero";
+  $("btn-reveal").disabled=!cur||S.revealed;
+  $("btn-hint").disabled=!cur||S.revealed||S.hint;
+  const vb=$("btn-voice");vb.setAttribute("aria-pressed",S.speak);vb.textContent="Voce: "+(S.speak?"sì":"no");
+
+  const rec=$("recent");rec.textContent="";
+  if(!S.order.length)rec.append(mk("p","empty","Nessun numero estratto."));
+  else{
+    const conf=confirmed();
+    S.order.slice(-8).reverse().forEach(n=>{
+      const d=mk("span","chip");d.append(mk("b","",n),document.createTextNode(conf.has(n)?TERMS[n-1][2]+" "+TERMS[n-1][0]:"…"));rec.append(d);
+    });
+  }
+  const drawn=new Set(S.order),cu=current(),board=$("board");
+  if(!board.children.length)for(let i=1;i<=90;i++){const b=mk("button","",i);b.type="button";b.dataset.n=i;board.append(b)}
+  [...board.children].forEach(b=>{
+    const n=+b.dataset.n;
+    b.className=n===cu?"current":(drawn.has(n)?"drawn":"");
+    b.setAttribute("aria-label","Numero "+n+(drawn.has(n)?", estratto":""));
+  });
+  const det=$("detail");det.textContent="";
+  if(S.detail&&confirmed().has(S.detail)){
+    det.append(mk("b","",S.detail+" · "+TERMS[S.detail-1][2]+" "+TERMS[S.detail-1][0]),document.createElement("br"),document.createTextNode(TERMS[S.detail-1][1]));
+  }else det.textContent="Tocca un numero già estratto per rivedere parola e indizio.";
+}
+
+function renderPrizes(){
+  const root=$("prizes");
+  if(!root.children.length)PRIZES.forEach((p,i)=>{const b=mk("button","",p[1]);b.type="button";b.dataset.i=i;root.append(b)});
+  [...root.children].forEach((b,i)=>b.setAttribute("aria-pressed",S.prizes[i]));
+}
+
+function renderCheck(){
+  const out=$("chk-out");out.textContent="";
+  const k=S.chk;
+  if(!k)return;
+  if(k<1||k>CARDS.length){out.append(mk("div","chk-sum none","Le cartelle stampate vanno da 1 a "+CARDS.length+"."));return}
+  const card=CARDS[k-1],conf=confirmed(),cu=current();
+  let total=0,best=0;const grid=mk("div","mini");
+  const rows=[0,0,0];
+  card.forEach((n,i)=>{
+    const st=conf.has(n)?"ok":(n===cu?"wait":"no");
+    if(st==="ok"){total++;rows[Math.floor(i/5)]++}
+    const d=mk("div",st);d.append(mk("span","e",TERMS[n-1][2]),mk("span","",TERMS[n-1][0]));grid.append(d);
+  });
+  best=Math.max(...rows);
+  let txt;
+  if(total===15)txt="Cartella "+k+": TOMBOLA! Tutte e 15 le parole sono uscite.";
+  else if(best>=2)txt="Cartella "+k+": miglior riga con "+best+" parole uscite → "+PRIZES.find(p=>p[0]===best)[1]+".";
+  else txt="Cartella "+k+": nessuna riga con almeno 2 parole uscite.";
+  const sum=mk("div","chk-sum"+(best>=2?"":" none"),txt);
+  out.append(sum,grid);
+  if(cu&&card.includes(cu))out.append(mk("p","note","La zona a righe è la parola in corso: rivela la risposta per contarla."));
+}
+
+function confetti(){
+  try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return}catch(e){}
+  const em=["🎉","⭐","✨","🎊","🥳"];
+  for(let i=0;i<30;i++){
+    const s=mk("span","confetti",em[i%em.length]);
+    s.style.left=(Math.random()*96)+"vw";s.style.animationDelay=(Math.random()*0.6)+"s";s.style.fontSize=(18+Math.random()*16)+"px";
+    document.body.append(s);setTimeout(()=>s.remove(),3300);
+  }
+}
+function popBall(){const b=$("ball");b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")}
+function update(){renderDraw();renderPrizes();renderCheck();save()}
+
+function draw(){
+  if(S.order.length>=90&&S.revealed)return;
+  if(S.order.length&&!S.revealed)S.revealed=true;
+  const used=new Set(S.order),left=[];
+  for(let i=1;i<=90;i++)if(!used.has(i))left.push(i);
+  if(!left.length){update();return}
+  const n=left[Math.floor(Math.random()*left.length)];
+  S.order.push(n);S.revealed=false;S.detail=0;S.hint=false;
+  update();popBall();keepAwake();
+  say("Numero "+n+". "+TERMS[n-1][1]);
+}
+function reveal(){
+  if(!S.order.length||S.revealed)return;
+  S.revealed=true;S.cheer=Math.floor(Math.random()*CHEERS.length);update();
+  say(TERMS[S.order[S.order.length-1]-1][0]);
+}
+
+$("btn-draw").onclick=draw;
+$("btn-reveal").onclick=reveal;
+$("btn-hint").onclick=()=>{if(!S.order.length||S.revealed)return;S.hint=true;update()};
+$("btn-voice").onclick=()=>{
+  S.speak=!S.speak;if(!S.speak){try{if(window.AndroidTTS)AndroidTTS.stop();else speechSynthesis.cancel()}catch(e){}}
+  update();
+};
+$("btn-reset").onclick=e=>{
+  const b=e.currentTarget;
+  if(b.classList.contains("armed")){
+    clearTimeout(armTimer);b.classList.remove("armed");b.textContent="Nuova partita";
+    S.order=[];S.revealed=false;S.hint=false;S.detail=0;S.prizes=[false,false,false,false,false];update();return;
+  }
+  b.classList.add("armed");b.textContent="Sicuro? Tocca di nuovo";
+  armTimer=setTimeout(()=>{b.classList.remove("armed");b.textContent="Nuova partita"},3000);
+};
+$("prizes").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const i=+b.dataset.i;S.prizes[i]=!S.prizes[i];
+  if(S.prizes[i])confetti();
+  update();
+};
+$("board").onclick=e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const n=+b.dataset.n;
+  if(confirmed().has(n)){S.detail=n;renderDraw();save()}
+};
+function doCheck(){S.chk=parseInt($("chk-n").value,10)||0;update()}
+$("btn-chk").onclick=doCheck;
+$("chk-n").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doCheck()}});
+if(!("speechSynthesis" in window)&&!window.AndroidTTS)$("btn-voice").hidden=true;
+
+function start(d){
+  if(d&&Array.isArray(d.order))S=Object.assign(S,d);
+  if(S.chk)$("chk-n").value=S.chk;
+  renderDraw();renderPrizes();renderCheck();
+}
+start(loadLS());
+</script>
+</body>
+</html>
